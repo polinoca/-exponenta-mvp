@@ -32,6 +32,19 @@ if "google_wallet_loyalty_class_id" not in config_text:
 main = Path("/app/app/main.py")
 text = main.read_text(encoding="utf-8")
 
+# V1 deliberately gated issuance behind a test flag.  This is the production
+# integration layer, so a configured and approved issuer may issue real passes.
+text = text.replace(
+    'if provider == "google" and settings.google_wallet_ready and settings.google_wallet_test_enabled:',
+    'if provider == "google" and settings.google_wallet_ready:',
+    1,
+)
+text = text.replace(
+    '"mode": "test" if (settings.google_wallet_ready and settings.google_wallet_test_enabled) else "mock",',
+    '"mode": "real" if settings.google_wallet_ready else "mock",',
+    1,
+)
+
 helper = r'''def google_wallet_save_url(
     *,
     membership: LoyaltyMembership,
