@@ -5,6 +5,7 @@ approved Loyalty class, so this final compatibility patch replaces the save and 
 sync payloads with Loyalty Object payloads.  It intentionally leaves the database
 contract unchanged: every membership still has one opaque external object id.
 """
+# Production deployment marker: this patch must be applied after Wallet public routes.
 from pathlib import Path
 
 
