@@ -163,5 +163,10 @@ if stamp_needle not in text:
     raise SystemExit("stamp notification insertion marker missing")
 text = text.replace(stamp_needle, stamp_insert, 1)
 
+# Some historical source snapshots omit the Railway health endpoints.  The
+# endpoint is deliberately tiny and bypasses the HTTPS redirect via production_patch.
+if '@app.get("/health")' not in text:
+    text += '''\n\n@app.get("/health")\ndef wallet_health_check():\n    return {"status": "ok", "service": "exponenta"}\n'''
+
 main.write_text(text, encoding="utf-8")
 print("Google Wallet Loyalty Objects V2 applied")
