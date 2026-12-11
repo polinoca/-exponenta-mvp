@@ -201,6 +201,24 @@ def has_get(path):
         for d in n.decorator_list)
 if not has_get("/"):
     s += '\n\n@app.get("/", response_class=HTMLResponse)\ndef exponenta_public_home(request: Request):\n    return RedirectResponse("/accesos", status_code=307)\n'
+# Expose the existing protected Wallet master unit in the admin navigation.
+import re
+for template in Path("/app/app/templates").rglob("*.html"):
+    original = template.read_text(encoding="utf-8")
+    def wallet_link(match):
+        tag, body = match.group(1), match.group(2)
+        if not re.search(r"Wallet\\s+real", re.sub(r"<[^>]+>", " ", body), re.I):
+            return match.group(0)
+        if "disabled" not in tag:
+            return match.group(0)
+        tag = re.sub(r'\\s+href=["\'][^"\']*["\']', "", tag)
+        tag = re.sub(r'\\s+aria-disabled=["\'][^"\']*["\']', "", tag)
+        tag = re.sub(r'\\bdisabled\\b', "", tag)
+        body = re.sub(r"<small[^>]*>.*?</small>", "", body, flags=re.S)
+        return tag[:-1] + ' href="/admin/unidades/wallet">' + body.replace("Wallet real", "Wallet") + "</a>"
+    updated = re.sub(r"(<a\\b[^>]*>)(.*?)</a>", wallet_link, original, flags=re.S)
+    if updated != original:
+        template.write_text(updated, encoding="utf-8")
 compile(s, str(p), "exec")
 p.write_text(s, encoding="utf-8")
 PY
