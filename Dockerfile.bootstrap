@@ -219,6 +219,23 @@ for template in Path("/app/app/templates").rglob("*.html"):
     updated = re.sub(r"(<a\\b[^>]*>)(.*?)</a>", wallet_link, original, flags=re.S)
     if updated != original:
         template.write_text(updated, encoding="utf-8")
+# Responsive dashboard presentation; no changes to routes or data.
+css = Path("/app/app/static/app.css")
+css.write_text(css.read_text(encoding="utf-8") + """
+/* Exponenta dashboard readability */
+@media (max-width: 720px) {
+  h1 { font-size: clamp(1.65rem, 6vw, 2.2rem); line-height: 1.15; overflow-wrap: anywhere; }
+  h2 { font-size: 1.25rem; line-height: 1.3; }
+  main { min-width: 0; }
+  input, select, textarea { max-width: 100%; font-size: 16px; }
+  .btn { min-height: 44px; white-space: normal; }
+  .table-wrap, .table-responsive { overflow-x: auto; max-width: 100%; }
+}
+:where(a,button,input,select,textarea):focus-visible { outline: 3px solid #80563c; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+""", encoding="utf-8")
 compile(s, str(p), "exec")
 p.write_text(s, encoding="utf-8")
 PY
