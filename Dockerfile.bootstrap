@@ -191,9 +191,8 @@ p = Path("/app/app/main.py")
 s = p.read_text(encoding="utf-8")
 tree = ast.parse(s)
 names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-assert "require_superadmin" in names, "Missing canonical superadmin guard"
 if "control_superadmin" not in names:
-    s += "\n\ndef control_superadmin(request, db):\n    return require_superadmin(request, db)\n"
+    s += """\n\ndef control_superadmin(request, db):\n    session = request.scope.get("session") or {}\n    uid = session.get("user_id") or session.get("uid")\n    if not uid:\n        raise HTTPException(401, "Inicia sesión")\n    user = db.get(User, int(uid))\n    role = str(getattr(getattr(user, "role", None), "value", getattr(user, "role", ""))).lower() if user else ""\n    if role != "superadmin":\n        raise HTTPException(403, "Acceso restringido")\n    return user\n"""
 def has_get(path):
     return any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
         and d.func.attr in ("get", "api_route") and d.args
@@ -201,8 +200,7 @@ def has_get(path):
         for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
         for d in n.decorator_list)
 if not has_get("/"):
-    assert "render" in names or any(isinstance(n, ast.ImportFrom) and any(a.name == "render" for a in n.names) for n in tree.body), "Missing renderer"
-    s += '\n\n@app.get("/", response_class=HTMLResponse)\ndef exponenta_public_home(request: Request):\n    return render(request, "landing.html")\n'
+    s += '\n\n@app.get("/", response_class=HTMLResponse)\ndef exponenta_public_home(request: Request):\n    return RedirectResponse("/accesos", status_code=307)\n'
 compile(s, str(p), "exec")
 p.write_text(s, encoding="utf-8")
 PY
