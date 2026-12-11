@@ -10,13 +10,15 @@ from pathlib import Path
 
 
 def replace_between(source: str, start: str, end: str, replacement: str) -> str:
-    left = source.find(start)
-    if left < 0:
-        raise SystemExit(f"missing start marker: {start}")
-    right = source.find(end, left)
-    if right < 0:
-        raise SystemExit(f"missing end marker: {end}")
-    return source[:left] + replacement + source[right:]
+    import ast
+    tree = ast.parse(source)
+    name = start.removeprefix("def ").split("(")[0]
+    node = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name), None)
+    if node is None:
+        raise SystemExit(f"missing function: {name}")
+    lines = source.splitlines(keepends=True)
+    return "".join(lines[:node.lineno - 1]) + replacement + "".join(lines[node.end_lineno:])
+
 
 
 config = Path("/app/app/config.py")
